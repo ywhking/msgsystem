@@ -1,0 +1,82 @@
+# Caddyfile 配置
+# 为 localhost 提供 HTTPS 反向代理
+
+localhost {
+    # 启用自动 HTTPS，使用内部生成的 TLS 证书
+    tls internal
+    
+    # 日志配置
+    log {
+        output file /data/access.log
+        format json
+    }
+    
+    # 请求头设置
+    header {
+        # 安全头部
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        X-XSS-Protection "1; mode=block"
+        # CORS 头部
+        Access-Control-Allow-Origin "*"
+        Access-Control-Allow-Methods "GET, POST, OPTIONS"
+        Access-Control-Allow-Headers "Authorization, Content-Type"
+    }
+    
+    # API 路由
+    handle /auth/* {
+        reverse_proxy msgbroker:8000 {
+            header_up Host {upstream_hostport}
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    
+    handle /messages/* {
+        reverse_proxy msgbroker:8000 {
+            header_up Host {upstream_hostport}
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    
+    handle /docs/* {
+        reverse_proxy msgbroker:8000 {
+            header_up Host {upstream_hostport}
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    
+    handle /openapi.json {
+        reverse_proxy msgbroker:8000 {
+            header_up Host {upstream_hostport}
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    
+    # 根路径
+    handle / {
+        reverse_proxy msgbroker:8000 {
+            header_up Host {upstream_hostport}
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    
+    # 错误处理
+    handle_errors {
+        @404 {
+            expression {http.error.status_code} == 404
+        }
+        @5xx {
+            expression {http.error.status_code} >= 500
+        }
+        
+        rewrite @404 /error/404
+        rewrite @5xx /error/5xx
+        
+        reverse_proxy msgbroker:8000
+    }
+}
+
+# HTTP 重定向到 HTTPS
+:80 {
+    redir https://localhost{uri} permanent
+}
