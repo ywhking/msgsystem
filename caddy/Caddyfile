@@ -22,43 +22,8 @@ localhost {
         Access-Control-Allow-Methods "GET, POST, OPTIONS"
         Access-Control-Allow-Headers "Authorization, Content-Type"
     }
-    
-    # API 路由
-    handle /auth/* {
-        reverse_proxy msgbroker:8000 {
-            header_up Host {upstream_hostport}
-            header_up X-Real-IP {remote_host}
-        }
-    }
-    
-    handle /messages/* {
-        reverse_proxy msgbroker:8000 {
-            header_up Host {upstream_hostport}
-            header_up X-Real-IP {remote_host}
-        }
-    }
-    
-    handle /docs/* {
-        reverse_proxy msgbroker:8000 {
-            header_up Host {upstream_hostport}
-            header_up X-Real-IP {remote_host}
-        }
-    }
-    
-    handle /openapi.json {
-        reverse_proxy msgbroker:8000 {
-            header_up Host {upstream_hostport}
-            header_up X-Real-IP {remote_host}
-        }
-    }
-    
-    # 根路径
-    handle / {
-        reverse_proxy msgbroker:8000 {
-            header_up Host {upstream_hostport}
-            header_up X-Real-IP {remote_host}
-        }
-    }
+
+    reverse_proxy msgbroker:8000
     
     # 错误处理
     handle_errors {
